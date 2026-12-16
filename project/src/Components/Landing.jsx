@@ -240,10 +240,26 @@ export default function Landing({ go, theme, toggle, auth, onAuth, onSignOut, no
         </div>
       </div>
       <footer className="landing-footer">
-        <div className="wrap landing-footer-inner">
-          <strong>CivicSync</strong>
-          <span>Stay connected. Stay impactful.</span>
-          <span>© {new Date().getFullYear()} CivicSync</span>
+        <div className="wrap">
+          <div className="landing-footer-main">
+            <div className="landing-footer-brand">
+              <div className="logo-mark"><LuShieldCheck /></div>
+              <div>
+                <strong>CivicSync</strong>
+                <p>Report civic issues, follow their progress, and help build a more accountable city.</p>
+              </div>
+            </div>
+            <nav className="landing-footer-nav" aria-label="Footer navigation">
+              <h2>Explore portals</h2>
+              <button type="button" onClick={() => go("report")}>Citizen Portal</button>
+              <button type="button" onClick={() => go("overview")}>Official Dashboard</button>
+              <button type="button" onClick={() => go("public")}>Public Dashboard</button>
+            </nav>
+          </div>
+          <div className="landing-footer-bottom">
+            <span>© {new Date().getFullYear()} CivicSync. All rights reserved.</span>
+            <span>Stay connected. Stay impactful.</span>
+          </div>
         </div>
       </footer>
     </div>
