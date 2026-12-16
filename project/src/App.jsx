@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Landing from "./Components/Landing.jsx";
 import { Report, Success, MyComplaints, Detail, PublicDashboard, Drafts } from "./Components/citizen.jsx";
 import { Overview, Assigned, Escalation } from "./Components/official.jsx";
@@ -79,11 +79,18 @@ export default function App() {
   const [route, setRoute] = useState({ page: "landing" });
   const [authData, setAuthData] = useState(loadDemoAuth);
   const [accessNotice, setAccessNotice] = useState(authData.error);
+  const [toastMessage, setToastMessage] = useState("");
   const [savedData, setSavedData] = useState(loadSavedComplaints);
   const [draftData, setDraftData] = useState(loadSavedDrafts);
   const [storageError, setStorageError] = useState([savedData.error, draftData.error].filter(Boolean).join(" "));
   const [created, setCreated] = useState(null);
   const nextComplaintNumber = useRef(Math.max(1071, ...savedData.items.map((item) => Number(item.id.split("-").at(-1)) || 0)) + 1);
+  useEffect(() => {
+    if (!toastMessage) return undefined;
+    const timeout = window.setTimeout(() => setToastMessage(""), 3000);
+    return () => window.clearTimeout(timeout);
+  }, [toastMessage]);
+
   const go = (page, id) => {
     if (["report", "mine", "drafts"].includes(page) && authData.auth?.role !== "public") {
       setAccessNotice("Sign in or sign up as Public / Citizen before using the complaint portal.");
@@ -116,10 +123,12 @@ export default function App() {
     try {
       window.localStorage.removeItem(AUTH_KEY);
       setAuthData({ auth: null, error: "" });
-      setAccessNotice("You have signed out.");
+      setAccessNotice("");
+      setToastMessage("You have signed out.");
       setRoute({ page: "landing" });
       window.scrollTo(0, 0);
     } catch (error) {
+      setToastMessage("");
       setAccessNotice(`Could not clear the demo session: ${error.message}`);
     }
   };
@@ -277,7 +286,7 @@ export default function App() {
   const shell = { page, go, theme, toggle };
 
   if (page === "landing") return <Landing go={go} theme={theme} toggle={toggle}
-    auth={authData.auth} onAuth={signIn} onSignOut={signOut} notice={accessNotice} />;
+    auth={authData.auth} onAuth={signIn} onSignOut={signOut} notice={accessNotice} toast={toastMessage} />;
   if (["overview", "assigned", "escalation"].includes(page))
     return (
       <OfficialShell {...shell} onSignOut={signOut}>

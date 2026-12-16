@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LuMapPin, LuTimer, LuShieldCheck, LuUser, LuBuilding2, LuGlobe, LuArrowRight, LuLogOut } from "react-icons/lu";
 import { Logo, ThemeBtn } from "./ui";
 
@@ -72,14 +72,101 @@ function LandingAccess({ auth, onAuth, onSignOut, go }) {
   );
 }
 
-export default function Landing({ go, theme, toggle, auth, onAuth, onSignOut, notice }) {
+export default function Landing({ go, theme, toggle, auth, onAuth, onSignOut, notice, toast }) {
+  const portalGridRef = useRef(null);
+  const portalRingRef = useRef(null);
+  const rotationRef = useRef(0);
+  const velocityRef = useRef(0);
+  const lastFrameRef = useRef(0);
+  const dragRef = useRef({ active: false, x: 0, moved: false });
+  const [portalRadius, setPortalRadius] = useState(300);
   const cards = [
     [LuUser, "Citizen Portal", "Report an issue in seconds, track it live, and watch missed deadlines climb to higher authority.", "report"],
     [LuBuilding2, "Official Dashboard", "Assigned complaints, deadline countdowns, escalation alerts and resolution verification in one console.", "overview"],
     [LuGlobe, "Public Dashboard", "Open city statistics, department performance and a public complaint feed. Transparency for everyone.", "public"],
   ];
+
+  const portalAngle = 360 / cards.length;
+
+  useEffect(() => {
+    const updateRadius = () => {
+      const card = portalGridRef.current?.querySelector(".portal-card");
+      if (card) setPortalRadius(card.getBoundingClientRect().width * 0.86);
+    };
+    updateRadius();
+    window.addEventListener("resize", updateRadius);
+    return () => window.removeEventListener("resize", updateRadius);
+  }, []);
+
+  useEffect(() => {
+    const ring = portalRingRef.current;
+    if (!ring) return undefined;
+    let frameId;
+    const rotationSpeed = 42;
+    const draw = (now) => {
+      const dt = lastFrameRef.current ? Math.min((now - lastFrameRef.current) / 1000, 0.1) : 0;
+      lastFrameRef.current = now;
+      if (!dragRef.current.active) {
+        if (Math.abs(velocityRef.current) > 0.01) {
+          rotationRef.current += velocityRef.current * dt;
+          velocityRef.current *= 0.94;
+        } else {
+          rotationRef.current += rotationSpeed * dt;
+        }
+      }
+      ring.style.transform = `translateZ(${-portalRadius}px) rotateY(${rotationRef.current}deg)`;
+      frameId = window.requestAnimationFrame(draw);
+    };
+    frameId = window.requestAnimationFrame(draw);
+    return () => window.cancelAnimationFrame(frameId);
+  }, [portalRadius]);
+
+  const handlePortalKeyDown = (event) => {
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      rotationRef.current += portalAngle;
+      velocityRef.current = 0;
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      rotationRef.current -= portalAngle;
+      velocityRef.current = 0;
+    }
+  };
+
+  const handlePointerDown = (event) => {
+    if (event.target.closest("button")) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    dragRef.current = { active: true, x: event.clientX, moved: false };
+    velocityRef.current = 0;
+    lastFrameRef.current = 0;
+  };
+  const handlePointerMove = (event) => {
+    if (!dragRef.current.active) return;
+    const dx = event.clientX - dragRef.current.x;
+    dragRef.current.x = event.clientX;
+    if (Math.abs(dx) > 2) dragRef.current.moved = true;
+    const rotation = dx * 0.5;
+    rotationRef.current += rotation;
+    velocityRef.current = rotation * 60;
+  };
+  const handlePointerUp = (event) => {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    dragRef.current.active = false;
+  };
+  const advancePortal = () => {
+    if (dragRef.current.moved) {
+      dragRef.current.moved = false;
+      return;
+    }
+    rotationRef.current -= portalAngle;
+    velocityRef.current = 0;
+  };
+
   return (
     <div className="landing">
+      {toast && <div className="toast-notice" role="status">{toast}</div>}
       <div className="wrap">
         <div className="landing-top">
           <Logo sub="Civic Issue Escalation" />
@@ -105,19 +192,60 @@ export default function Landing({ go, theme, toggle, auth, onAuth, onSignOut, no
             <LandingAccess auth={auth} onAuth={onAuth} onSignOut={onSignOut} go={go} />
           </div>
           {notice && <div className="access-notice" role="status">{notice}</div>}
-          <div className="portal-grid">
-            {cards.map(([I, t, d, to]) => (
-              <button key={t} className="card portal" onClick={() => go(to)}>
-                <div className="ic"><I /></div>
-                <h3>{t}</h3>
-                <p>{d}</p>
-                <span className="open">Open <LuArrowRight /></span>
-              </button>
-            ))}
+          <div
+            className="portal-grid"
+            role="group"
+            aria-label="CivicSync portals carousel. Drag or use the arrow keys to rotate."
+            tabIndex={0}
+            onKeyDown={handlePortalKeyDown}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerUp}
+            ref={portalGridRef}
+          >
+            <div className="portal-ring-tilt">
+              <div className="portal-ring" ref={portalRingRef}>
+                {cards.map(([I, t, d, to], index) => (
+                  <div
+                    className="portal-face"
+                    key={t}
+                    style={{ transform: `rotateY(${index * portalAngle}deg) translateZ(${portalRadius}px)` }}
+                  >
+                    <article
+                      className="card portal portal-card"
+                      onClick={advancePortal}
+                      aria-label={t}
+                    >
+                      <div className="ic"><I /></div>
+                      <h3>{t}</h3>
+                      <p>{d}</p>
+                      <button
+                        type="button"
+                        className="open portal-open"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          go(to);
+                        }}
+                      >
+                        Open <LuArrowRight />
+                      </button>
+                    </article>
+                    <div className="portal-back" aria-hidden="true" />
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
-        <div className="landing-tagline">CivicSync: Stay connected. Stay impactful.</div>
       </div>
+      <footer className="landing-footer">
+        <div className="wrap landing-footer-inner">
+          <strong>CivicSync</strong>
+          <span>Stay connected. Stay impactful.</span>
+          <span>© {new Date().getFullYear()} CivicSync</span>
+        </div>
+      </footer>
     </div>
   );
 }

@@ -75,13 +75,23 @@ input, select, textarea { font-family: inherit; font-size: 14px; color: var(--te
 .chips { display: flex; gap: 24px; color: var(--muted); font-size: 14px; margin-bottom: 48px; }
 .chips span { display: flex; align-items: center; gap: 8px; }
 .chips svg { color: var(--accent); }
-.portal-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: clamp(24px, 3vw, 40px); }
-.portal { padding: 24px; border-radius: 22px; cursor: pointer; text-align: left; }
+.portal-grid { position: relative; height: 340px; margin-top: clamp(24px, 3vw, 40px); overflow: hidden; perspective: 1600px; transform-style: preserve-3d; outline: none; cursor: grab; touch-action: none; }
+.portal-grid:active { cursor: grabbing; }
+.portal-grid:focus-visible { border-radius: 22px; box-shadow: 0 0 0 3px var(--accent-soft); }
+.portal-ring-tilt, .portal-ring { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
+.portal-ring-tilt { transform: rotateX(-7deg); }
+.portal-face { position: absolute; inset: 0; transform-style: preserve-3d; }
+.portal { width: min(360px, calc(100% - 48px)); height: 240px; padding: 24px; border-radius: 22px; cursor: pointer; text-align: left; }
+.portal-card { position: absolute; left: 50%; top: 50%; display: flex; flex-direction: column; transform: translate(-50%, -50%); transform-origin: center center; backface-visibility: hidden; box-shadow: 0 18px 38px rgba(20, 40, 30, 0.12); }
+.portal-back { position: absolute; top: 50%; left: 50%; width: min(360px, calc(100% - 48px)); height: 240px; transform: translate(-50%, -50%) rotateY(180deg); border: 1px solid var(--border); border-radius: 22px; backface-visibility: hidden; background: linear-gradient(135deg, var(--surface-2), var(--accent-soft)); box-shadow: 0 18px 38px rgba(20, 40, 30, 0.12); }
 .portal .ic { width: 40px; height: 40px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-size: 18px; margin-bottom: 20px; }
 .portal h3 { font-size: 21px; margin-bottom: 8px; }
 .portal p { color: var(--muted); line-height: 1.6; margin: 0 0 16px; font-size: 14px; }
 .portal .open { color: var(--accent); font-weight: 500; display: flex; align-items: center; gap: 8px; }
-.landing-tagline { padding: 48px 0 24px; color: var(--muted); text-align: center; font-size: 13px; letter-spacing: 0.04em; }
+.portal-open { margin-top: auto; padding: 0; border: 0; background: transparent; font: inherit; cursor: pointer; }
+.landing-footer { margin-top: 40px; border-top: 1px solid var(--border); background: color-mix(in srgb, var(--surface) 45%, transparent); }
+.landing-footer-inner { min-height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 16px; color: var(--muted); font-size: 12px; }
+.landing-footer-inner strong { color: var(--text); font-family: var(--serif); font-size: 16px; }
 .landing-access { min-width: 0; padding: 24px; border: 1px solid var(--border); border-radius: 22px; background: color-mix(in srgb, var(--surface) 92%, transparent); box-shadow: var(--shadow); }
 .access-kicker { display: inline-flex; align-items: center; gap: 7px; color: var(--accent); font-size: 10px; font-weight: 600; letter-spacing: 0.13em; text-transform: uppercase; }
 .landing-access h2 { margin: 12px 0 7px; font-family: var(--sans); font-size: 21px; line-height: 1.25; }
@@ -98,6 +108,8 @@ input, select, textarea { font-family: inherit; font-size: 14px; color: var(--te
 .access-disclaimer { display: block; margin-top: 14px; color: var(--muted); font-size: 10px; line-height: 1.5; }
 .access-signout { display: inline-flex; align-items: center; gap: 7px; margin-top: 14px; padding: 5px 0; border: 0; background: none; color: var(--muted); font-size: 12px; }
 .access-notice { margin: 16px 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--accent); font-size: 13px; }
+.toast-notice { position: fixed; z-index: 50; top: 20px; left: 50%; transform: translateX(-50%); padding: 12px 18px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); box-shadow: var(--shadow); font-size: 13px; pointer-events: none; animation: toast-in 180ms ease-out; }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 .foot-note { text-align: center; color: var(--muted); font-size: 12px; padding: 48px 0 24px; }
 .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 20px; }
 
@@ -327,7 +339,6 @@ td.rem.red { color: var(--red); }
   .wrap { padding-left: 24px; padding-right: 24px; }
   .landing-hero { grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.9fr); gap: 22px; }
   .landing-access { padding: 20px; }
-  .portal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .form-grid, .detail-grid, .two-col { grid-template-columns: minmax(0, 1fr); }
   .public-stats { grid-template-columns: repeat(2, 1fr); }
   .stats { grid-template-columns: repeat(2, 1fr); }
@@ -358,10 +369,10 @@ td.rem.red { color: var(--red); }
   .landing-content { padding-top: 42px; }
   .landing-hero { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .landing .lead { font-size: 16px; }
-  .portal-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .portal-grid { height: 300px; }
   .portal { padding: 20px; }
   .portal .ic { margin-bottom: 14px; }
-  .landing-tagline { padding: 34px 0 20px; font-size: 12px; }
+  .landing-footer-inner { min-height: 72px; flex-wrap: wrap; justify-content: center; gap: 6px 16px; padding-top: 14px; padding-bottom: 14px; text-align: center; }
   .chips { flex-wrap: wrap; gap: 12px; margin-bottom: 30px; }
   .c-page { width: calc(100% - 32px); padding-top: 18px; }
   .c-nav .in { width: calc(100% - 32px); }
@@ -415,7 +426,6 @@ td.rem.red { color: var(--red); }
 @media (min-width: 1500px) {
   .landing-content { padding-top: 84px; }
   .landing h1 { font-size: 68px; }
-  .portal-grid { gap: 20px; }
   .portal { padding: 28px; }
   .c-page { max-width: 1240px; }
 }
